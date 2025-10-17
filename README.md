@@ -32,6 +32,7 @@ This repository is a monorepo that combines a Next.js 15 web application with a 
 - **Node.js** >= 18.
 - **pnpm** >= 8.x (a workspace is already configured).
 - **Python** >= 3.11 and **Poetry** >= 1.8 for the ML service.
+- **Docker** >= 24 and **Docker Compose** for the containerized workflow.
 
 ### Install Dependencies
 
@@ -49,13 +50,15 @@ poetry install
 
 ### Environment Variables
 
-Copy the example environment variables file and adjust as needed:
+Copy the example environment variables files and adjust as needed:
 
 ```bash
 cp .env.example .env
+cp apps/web/.env.local.example apps/web/.env.local
+cp services/ml/.env.example services/ml/.env
 ```
 
-The example file includes settings for the frontend API base URL as well as the FastAPI service host and port. The FastAPI service also reads configuration from environment variables using `pydantic-settings`; a service-specific `.env.example` is available under `services/ml`.
+Populate the files with the appropriate credentials (for example your OpenRouter API key) before starting the stack. The backend settings are read via `pydantic-settings`, while the frontend consumes the `.env.local` file through Next.js.
 
 ### Running the Applications
 
@@ -67,6 +70,32 @@ pnpm dev:web
 cd services/ml
 poetry run uvicorn ml_service.main:app --reload
 ```
+
+### Containerized Workflow
+
+The repository ships with Dockerfiles and a `docker-compose.yml` that stand up the full stack (Next.js, FastAPI, PostgreSQL, Weaviate, and Neo4j).
+
+```bash
+# Build and start the stack in the background
+make compose-up
+
+# (Optional) tail container logs
+make compose-logs
+
+# Apply bootstrap SQL against the PostgreSQL instance
+make compose-db-init
+
+# Tear the stack down when finished
+make compose-down
+```
+
+Service | URL                   | Notes
+--------|------------------------|-------------------------------------
+Next.js | http://localhost:3000  | Frontend application
+FastAPI | http://localhost:8000  | Backend API root (`/api/health`)
+Weaviate| http://localhost:8080  | Vector database REST API
+Neo4j   | http://localhost:7474  | Neo4j Browser (Bolt available at 7687)
+Postgres| localhost:5432         | Standard PostgreSQL connection
 
 ### Linting and Formatting
 
